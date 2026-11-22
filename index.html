@@ -974,7 +974,7 @@ inEra('ian',()=>{ boxAt('oak',-80,-76,0,.8,-17,-15.6); collide(-80,-76,-17,-15.6
 inEra('ian',()=>{ const x=-93, z=-16; boxAt('oak',x-1.6,x+1.6,0,.7,z-2,z+1.4); boxAt('red',x-1.55,x+1.55,.7,.95,z-1.9,z+1.3); boxAt('cloth',x-1.4,x+1.4,.95,1.15,z-1.8,z-.9); for(const [a,b] of [[-1.5,-1.9],[1.5,-1.9],[-1.5,1.3],[1.5,1.3]]) cyl('oak',x+a,0,z+b,.08,3.4); boxAt('red',x-1.7,x+1.7,3.3,3.8,z-2.1,z+1.5); boxAt('fabR',x-1.6,x+1.6,.7,3.3,z-2.06,z-1.98); collide(x-1.7,x+1.7,z-2.1,z+1.5,0,3.8);
   boxAt('carpet',x-3,x+3,0,.03,z+1.6,z+4); boxAt('oak',-87.4,-86,0,1.2,-21,-19.6); collide(-87.4,-86,-21,-19.6,0,1.3); });
 // 王たちの間：52人の王の像（金色の座像がぐるりと並ぶ帯）
-{ const r=ROOMS.find(q=>q.id==='reyes'); inEra('ian',()=>{ for(const [ax,c,a0,a1,o] of [['x',r.z0+.24,r.x0+.5,r.x1-.2,1],['x',r.z1-.52,r.x0+.5,r.x1-.2,-1],['z',r.x0+.52,r.z0+.2,r.z1-.5,1],['z',r.x1-.24,r.z0+.2,r.z1-.5,-1]]){ facePlane('reyes',ax,c,a0,a1,4.4,6.4,o,1.62,2,.02); const d=.45; if(ax==='x') boxAt('goldD',a0,a1,4.3,4.42,c+(o>0?0:-d),c+(o>0?d:0)); else boxAt('goldD',c+(o>0?0:-d),c+(o>0?d:0),4.3,4.42,a0,a1); } });
+{ const r=ROOMS.find(q=>q.id==='reyes'); inEra('ian',()=>{ for(const [ax,c,a0,a1,o] of [['x',r.z0+.24,r.x0+.5,r.x1-.2,1],['x',r.z1-.52,r.x0+.5,r.x1-.2,-1],['z',r.x0+.52,r.z0+.2,r.z1-.5,1],['z',r.x1-.24,r.z0+.2,r.z1-.5,-1]]){ facePlane('reyes',ax,c,a0,a1,4.4,6.4,o,6.5,2,.02); const d=.45; if(ax==='x') boxAt('goldD',a0,a1,4.3,4.42,c+(o>0?0:-d),c+(o>0?d:0)); else boxAt('goldD',c+(o>0?0:-d),c+(o>0?d:0),4.3,4.42,a0,a1); } });
   const kg=mergeGeo([[new THREE.BoxGeometry(.42,.34,.34),TM(0,.42,0)],[new THREE.CylinderGeometry(.17,.22,.62,8),TM(0,.82,-.05)],[new THREE.SphereGeometry(.12,10,8),TM(0,1.25,-.04)],[new THREE.CylinderGeometry(.13,.12,.1,8),TM(0,1.38,-.04)],[CYL8,TM(.2,.95,.08,0,.025,.7,.025)]]);
   const im=new THREE.InstancedMesh(kg,std({color:'#d8b048',roughness:.3,metalness:.85}),52); let k=0; const mm=new THREE.Matrix4(), q=new THREE.Quaternion();
   const put=(x,z,ry)=>{ if(k>=52) return; q.setFromAxisAngle(_up,ry); mm.compose(V3(x,4.42,z),q,V3(.95,.95,.95)); im.setMatrixAt(k++,mm); };
@@ -1390,7 +1390,7 @@ function drawMini(){ const lv=mapLvOf(); const key=lv+ERA; const L=LVCAN[key]||(
   const setMap=(m,t,emis)=>{ m.map=t; if(emis) m.emissiveMap=t; m.needsUpdate=true; };
   use('throne_ceiling.webp',t=>setMap(M.artes,t)); use('galera_ceiling.webp',t=>setMap(M.galera,t)); use('pinas_ceiling.webp',t=>setMap(M.pinas,t)); use('reyes_frieze.webp',t=>setMap(M.reyes,t,true));
   use('galera_mural.webp',t=>setMap(M.mural,t)); use('chapel_altar.webp',t=>setMap(M.altar,t,true)); use('azulejo.webp',t=>setMap(M.azulejo,t)); use('yeseria.webp',t=>setMap(M.yeseria,t)); use('tapestry_red.webp',t=>setMap(M.fabR,t));
-  use('esgrafiado.webp',t=>setMap(M.esg,t,true)); use('stained_glass.webp',t=>{ M.skyWin.map=t; M.skyWin.needsUpdate=true; }); use('alcazar_stone.webp',t=>{ t.repeat.set(.8,.8); setMap(M.lime,t,true); });
+  use('esgrafiado.webp',t=>{ t.repeat.set(.45,.45); setMap(M.esg,t,true); }); use('stained_glass.webp',t=>{ M.skyWin.map=t; M.skyWin.needsUpdate=true; }); use('alcazar_stone.webp',t=>{ t.repeat.set(.8,.8); setMap(M.lime,t,true); });
   use('segovia_house.webp',t=>{ M.casas.forEach((m,i)=>{ setMap(m,t); m.color.set(['#ffffff','#f4ece0','#f8f0e4','#efe4cc'][i]); }); });
 }
 /* ============================================================
