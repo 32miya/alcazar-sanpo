@@ -725,10 +725,16 @@ const PRC={x0:-44,x1:-6,z0:-8,z1:4};               // 時計の中庭（屋根�
 const HOM={x0:-118,x1:-100,z0:-15,z1:11};          // 西の塔（中は武器の間）
 const PROW={x0:-137,x1:-118,z0:-13,z1:9};          // 船首の見張り台
 const TPZ={x0:-76,x1:-46,z0:-34,z1:-22};           // 井戸のテラス
-const LIFT={p:[[32.4,-16],[44,-12.4]],ys:[0,TOPY]}; // フアン2世の塔のらせん階段（下の戸口・屋上の出口）
+const HOMY=24;                                      // 西の塔の屋上
+// 塔の階段：trig＝戸口（ここへ歩いて入ると上り下りが始まる）、exit＝着いたとき立つ場所（戸口の外）
+const LIFTS=[
+  {nm:'フアン2世の塔のらせん階段',ys:[0,TOPY],trig:[[33.55,-16],[44,-13.95]],exit:[[31.2,-16,PI/2],[44,-11.4,PI]],fl:['アルマスの中庭','フアン2世の塔の上'],steps:152,top:'top'},
+  {nm:'西の塔の階段',ys:[0,HOMY],trig:[[-104,10.05],[-109,.45]],exit:[[-104,7.6,0],[-109,2.9,PI]],fl:['武器の間','西の塔の上'],steps:110,top:'top2'}];
 const HC={x:44,z:-16,r:1.6};
 function inPalace(x,z){ return (inR(PB,x,z,.5)&&!inR(PRC,x,z,-.5))||inR(HOM,x,z,.5); }
-function onTop(x,y,z){ return y>TOPY-2&&x>J2.x0-1&&x<J2.x1+1&&z>J2.z0-1&&z<J2.z1+1; }
+function onJ2(x,y,z){ return y>TOPY-2&&x>J2.x0-1&&x<J2.x1+1&&z>J2.z0-1&&z<J2.z1+1; }
+function onHom(x,y,z){ return y>HOMY-2&&inR(HOM,x,z,1); }
+function onTop(x,y,z){ return onJ2(x,y,z)||onHom(x,y,z); }
 
 /* ---------- 形の道具（追加） ---------- */
 function ceil(mat,x0,x1,z0,z1,y){ bk(mat).add(PLANE,TM((x0+x1)/2,y,(z0+z1)/2,0,x1-x0,z1-z0,1,PI/2)); }
@@ -755,7 +761,10 @@ M.winPane=new THREE.MeshBasicMaterial({color:'#e4ecf2'});
 function pane(axis,c,a,y0,y1,w,out){ const ry=axis==='x'?(out>0?0:PI):(out>0?PI/2:-PI/2); if(axis==='x') bk('winPane').add(PLANE,TM(a,(y0+y1)/2,c,ry,w,y1-y0,1)); else bk('winPane').add(PLANE,TM(c,(y0+y1)/2,a,ry,w,y1-y0,1));
   if(axis==='x') boxAt('oak',a-.06,a+.06,y0,y1,c-.05,c+.05); else boxAt('oak',c-.05,c+.05,y0,y1,a-.06,a+.06); }
 // 外壁＋窓の絵の表面＋夜の灯り
-function facade(axis,c,a0,a1,y0,y1,out,ops,tw){ wallSeg(axis,c,a0,a1,y0,y1,1,'lime',ops); const cc=c+out*.5; facePlane('palWin',axis,cc,a0,a1,y0+.4,y1-1,out,tw||18,(y1-y0-1.4)/2,.03); facePlane('palLit',axis,cc,a0,a1,y0+.4,y1-1,out,tw||18,(y1-y0-1.4)/2,.06);
+// 窓の絵の板を、戸口の幅のところだけ抜いて貼る（戸口がふさがって見えないように）
+function faceCut(bt,axis,c,a0,a1,y0,y1,out,tw,th,off,ops){ const cuts=[a0]; const os=(ops||[]).filter(o=>o[2]<.5&&o[1]>a0&&o[0]<a1).sort((p,q)=>p[0]-q[0]); for(const o of os){ cuts.push(Math.max(a0,o[0]-.6),Math.min(a1,o[1]+.6)); } cuts.push(a1);
+  for(let i=0;i<cuts.length;i+=2){ const s0=cuts[i], s1=cuts[i+1]; if(s1-s0>.8) facePlane(bt,axis,c,s0,s1,y0,y1,out,Math.max(6,(s1-s0)/Math.max(1,Math.round((s1-s0)/(tw||18)*3))*3),th,off); } }
+function facade(axis,c,a0,a1,y0,y1,out,ops,tw){ wallSeg(axis,c,a0,a1,y0,y1,1,'lime',ops); const cc=c+out*.5; faceCut('palWin',axis,cc,a0,a1,y0+.4,y1-1,out,tw||18,(y1-y0-1.4)/2,.03,ops); faceCut('palLit',axis,cc,a0,a1,y0+.4,y1-1,out,tw||18,(y1-y0-1.4)/2,.06,ops);
   for(const o of (ops||[])){ if(o[2]>.5) continue; const w=o[1]-o[0],h=o[3]; if(axis==='x') bk('limeD').add(archFrameR(w,h,.5),TM((o[0]+o[1])/2,0,cc-(out>0?0:.5))); else bk('limeD').add(archFrameR(w,h,.5),TM(cc-(out>0?0:.5),0,(o[0]+o[1])/2,PI/2)); } }
 function signTex(lines,bg,fg){ const W=512,H=256,c=makeCanvas(W,H),g=c.getContext('2d'); g.fillStyle=bg||'#5a1a14'; g.fillRect(0,0,W,H); g.strokeStyle='#e6c27a'; g.lineWidth=8; g.strokeRect(10,10,W-20,H-20); g.fillStyle=fg||'#fff'; g.textAlign='center'; g.font='bold 56px sans-serif'; g.fillText(lines[0],W/2,H*.45); g.font='bold 36px sans-serif'; g.fillStyle='#f0d890'; g.fillText(lines[1]||'',W/2,H*.8); return toTex(c,true,false); }
 function signAt(grp,x,y,z,ry,lines,w,post,yb){ const gy=yb==null?groundY(x,z):yb; const m=new THREE.Mesh(new THREE.PlaneGeometry(w||1.6,(w||1.6)/2),new THREE.MeshBasicMaterial({map:signTex(lines),side:THREE.DoubleSide})); m.position.set(x,gy+y,z); m.rotation.y=ry; eg(grp).add(m);
@@ -807,7 +816,7 @@ inEra('ian',()=>{
   for(const [x,z] of [[J2.x0,J2.z0],[J2.x1,J2.z0],[J2.x0,J2.z1],[J2.x1,J2.z1]]) gar(x,z,2.3);
   for(const t of [1/3,2/3]){ gar(J2.x0+(J2.x1-J2.x0)*t,J2.z0-.6,1.5); gar(J2.x0+(J2.x1-J2.x0)*t,J2.z1+.6,1.5); gar(J2.x0-.6,J2.z0+(J2.z1-J2.z0)*t,1.5); gar(J2.x1+.6,J2.z0+(J2.z1-J2.z0)*t,1.5); }
   // 中庭側の戸口（らせん階段へ）
-  bk('limeD').add(archFrameR(2.4,3.6,.4),TM(J2.x0-.2,0,-16,PI/2)); boxAt('black',J2.x0-.05,J2.x0+.02,0,3.4,-17.2,-14.8);
+  bk('limeD').add(archFrameR(2.4,3.6,.4),TM(J2.x0-.2,0,-16,PI/2)); boxAt('black',J2.x0-.05,J2.x0+.02,0,3.4,-17.2,-14.8); for(let k=0;k<3;k++) boxAt('limeD',J2.x0-.06-.0,J2.x0-.04,.2+k*.55,.26+k*.55,-17,-15); glowAt(J2.x0-.3,2.6,-16,1.6,'#ffc070');
 });
 // 塔の中のらせん階段（上り下りの演出用）
 { const H=TOPY+1; const g=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,H+3,20,1,true),std({map:TX.lime,side:THREE.BackSide,roughness:.95})); g.position.set(HC.x,H/2,HC.z); scene.add(g);
@@ -886,9 +895,13 @@ inEra('ian',()=>{ pave('flag',TPZ.x0,TPZ.x1,TPZ.z0,TPZ.z1,.04); parapet('lime','
 inEra('ian',()=>{ const H=24; wallSeg('z',HOM.x0,HOM.z0,HOM.z1,0,H,1.2,'lime',opsOn('z',-118)); wallSeg('x',HOM.z0,HOM.x0,HOM.x1,0,H,1.2,'lime'); wallSeg('x',HOM.z1,HOM.x0,HOM.x1,0,H,1.2,'lime'); boxAt('lime',HOM.x1-.6,HOM.x1+.6,WH,H,HOM.z0,HOM.z1);
   for(const [ax,c,a0,a1,out] of [['z',HOM.x0-.6,HOM.z0,HOM.z1,-1],['x',HOM.z0-.6,HOM.x0,HOM.x1,-1],['x',HOM.z1+.6,HOM.x0,HOM.x1,1]]){ facePlane('palWin',ax,c,a0,a1,10,H-2,out,12,6,.02); facePlane('palLit',ax,c,a0,a1,10,H-2,out,12,6,.05); }
   bk('limeD').add(archFrameR(3,3.4,.4),TM(HOM.x0-.6,0,-2,PI/2)); boxAt('lime',HOM.x0,HOM.x1,9,H-.4,HOM.z0,HOM.z1);
+  // 屋上：胸壁にかこまれた見張りの床と、階段の出口の小屋
+  slab(HOM.x0+.6,HOM.x1-.6,HOM.z0+.6,HOM.z1-.6,HOMY); pave('flag',HOM.x0+.5,HOM.x1-.5,HOM.z0+.5,HOM.z1-.5,HOMY+.02);
+  for(const [ax,c,a0,a1] of [['x',HOM.z0+.3,HOM.x0,HOM.x1],['x',HOM.z1-.3,HOM.x0,HOM.x1],['z',HOM.x0+.3,HOM.z0,HOM.z1],['z',HOM.x1-.3,HOM.z0,HOM.z1]]){ solidBox('lime',...(ax==='x'?[a0,a1,HOMY,HOMY+.85,c-.3,c+.3]:[c-.3,c+.3,HOMY,HOMY+.85,a0,a1])); cren('lime',ax,c,a0,a1,HOMY+.85,.6,.55); }
+  solidBox('lime',-111,-107,HOMY,HOMY+2.8,-4.4,0); bk('limeD').add(archFrameR(1.6,2.3,.3),TM(-109,HOMY,.02)); boxAt('black',-109.8,-108.2,HOMY,HOMY+2.2,-.02,.02);
   for(const [x,z] of [[HOM.x0,HOM.z0],[HOM.x0,HOM.z1],[HOM.x1,HOM.z0],[HOM.x1,HOM.z1]]) cubo(x,z,2.4,x<-110?-14:8,H+3,9,'lime',x<-110?{}:{corbel:2.4,nc:1});
-  inEra('an',()=>{ pyramid('slate',HOM.x0-.6,HOM.x1+.6,HOM.z0-.6,HOM.z1+.6,H,12); cyl('gold',(HOM.x0+HOM.x1)/2,H+11.6,(HOM.z0+HOM.z1)/2,.06,1.6); ball('gold',(HOM.x0+HOM.x1)/2,H+13.3,(HOM.z0+HOM.z1)/2,.2); });
-  inEra('i',()=>{ for(const [ax,c,a0,a1] of [['z',HOM.x0,HOM.z0,HOM.z1],['z',HOM.x1,HOM.z0,HOM.z1],['x',HOM.z0,HOM.x0,HOM.x1],['x',HOM.z1,HOM.x0,HOM.x1]]) cren('lime',ax,c,a0,a1,H,1.1); boxAt('lime',HOM.x0,HOM.x1,H-.5,H,HOM.z0,HOM.z1); });
+  inEra('an',()=>{ pyramid('slate',-111.5,-106.5,-4.9,.5,HOMY+2.8,9); cyl('gold',-109,HOMY+11.4,-2.2,.06,1.6); ball('gold',-109,HOMY+13.1,-2.2,.2); });
+  inEra('i',()=>{ boxAt('lime',-111.2,-106.8,HOMY+2.8,HOMY+3.1,-4.6,.2); });
   // 船首の見張り台：丸く張り出した胸壁と、先端の小塔
   const pts=[]; for(let k=0;k<=16;k++){ const a=PI/2+k/16*PI; pts.push([-127+Math.cos(a)*10.4,-2+Math.sin(a)*10.4]); } pts.unshift([PROW.x1,PROW.z1-1]); pts.push([PROW.x1,PROW.z0+1]);
   for(let k=0;k<pts.length-1;k++){ const a=pts[k],b=pts[k+1]; collideSeg(a[0],a[1],b[0],b[1],-1,1.2,.3); const L=Math.hypot(b[0]-a[0],b[1]-a[1]); bk('lime').add(BOXG,TM((a[0]+b[0])/2,.55,(a[1]+b[1])/2,-Math.atan2(b[1]-a[1],b[0]-a[0]),L+.2,1.1,.55)); }
@@ -982,7 +995,7 @@ inEra('a',()=>{ for(const [x,z,w,d] of [[-16,8,4,1.2],[-11,15.4,5,1.2]]){ boxAt(
   solidBox('limeD',-9.6,-7,0,1.4,6.6,8.8); boxAt('limeD',-9.2,-7.4,1.4,4,7,8.4); const f=new THREE.Mesh(new THREE.PlaneGeometry(.8,.6),M.fire); f.position.set(-8.3,.9,8.82); eg('a').add(f); FIRES.push(f); glowAt(-8.3,1,9,1.4,'#ff8030'); });
 inEra('n',()=>{ for(const [x,z] of [[-16,8.4],[-11,8.4],[-16,14],[-11,14]]){ boxAt('oak',x-1,x+1,0,.9,z-.6,z+.6); bk('glass').add(BOXG,TM(x,1.35,z,0,1.9,.9,1.1)); collide(x-1,x+1,z-.6,z+.6,0,1.8); cannon(x,z,0,.9,.35); } });
 // 武器の間：甲冑と大砲
-inEra('ian',()=>{ for(let k=0;k<4;k++){ armor(-116.4,-12+k*2.4,PI/2); armor(-101.6,-12+k*2.4,-PI/2); } for(const z of [5,8]) for(const x of [-115,-111,-107,-103]) if(z===8||x<-109) boxAt('oak',x-.6,x+.6,0,.15,z-.3,z+.3); });
+inEra('ian',()=>{ for(let k=0;k<4;k++){ armor(-116.4,-12+k*2.4,PI/2); armor(-101.6,-12+k*2.4,-PI/2); } bk('limeD').add(archFrameR(1.8,2.6,.3),TM(-104,0,10.36,PI)); boxAt('black',-104.9,-103.1,0,2.5,10.36,10.4); signAt('ian',-106.2,2.2,10.3,PI,['西の塔の上へ','階段の戸口 ▶'],1.1,false,0); });
 inEra('an',()=>{ cannon(-110,6,0); cannon(-110,-9,0); });
 
 /* ============================================================
@@ -1234,6 +1247,7 @@ const SPOTS=[
   {id:'museo',era:'n',name:'砲兵学校の博物館',kana:'ほうへいがっこうのはくぶつかん',x:-13,z:11,r:5,lvl:'pal',text:'1764年から1862年まで、アルカサルは王立砲兵学校でした。いまは、その歴史を伝える大砲の模型や道具、化学の実験器具などが展示されています。',meta:[['ひとこと','模型の大砲がずらり']]},
   {id:'armas',era:'ian',name:'武器の間',kana:'ぶきのま',x:-109,z:-2,r:6,lvl:'pal',text:'西の大きな塔の中の、石のかまぼこ形の天井の広間。甲冑や武器、大砲が並びます。奥の戸口の先は、船首の見張り台です。',meta:[['見どころ','甲冑と大砲'],['この先','船首の見張り台']]},
   {id:'torre',era:'ian',name:'フアン2世の塔の上',kana:'ふあんにせいのとうのうえ',x:44,z:-22,r:5,y:TOPY,lvl:'top',text:'152段のらせん階段を上りきった屋上。12のガリータ（小塔）に囲まれ、東に旧市街と大聖堂、北にエレスマ川の谷、南東の遠くにグアダラマ山脈。西を見下ろせば、とんがり屋根の宮殿が船のように谷へ突き出しています。',meta:[['段数','152段'],['見える','大聖堂・山脈・宮殿の屋根']]},
+  {id:'homtop',era:'ian',name:'西の塔の上',kana:'にしのとうのうえ',x:-113,z:5,r:5,y:HOMY,lvl:'top2',text:'宮殿の西のはしの大きな塔（武器の間の塔）の屋上。胸壁ごしに、真下で二つの川がひとつになる谷と、船首の見張り台が見下ろせます。東をふり返ると、とんがり屋根の宮殿の向こうにフアン2世の塔。現在と1790年代は、階段の出口の小屋にとんがり屋根が載っています。',meta:[['入口','武器の間の南の壁の戸口'],['見える','合流点・宮殿の屋根']]},
   {id:'clamores',era:'ian',name:'クラモレス川の小道',kana:'くらもれすがわのこみち',x:-60,z:72,r:8,lvl:'out',text:'アルカサルの南の崖の下を流れる、小さなクラモレス川。広場から坂の小道を下りてくると、見上げる城の壁は岩山と一体になって、空へそそり立って見えます。',meta:[['ひとこと','崖の上に宮殿の窓']]},
   {id:'confl',era:'ian',name:'二つの川の合流点',kana:'ふたつのかわのごうりゅうてん',x:-230,z:6,r:9,lvl:'out',text:'北のエレスマ川と南のクラモレス川が、アルカサルの舳先の真下で出会う場所。見上げると、崖の上の西の塔と見張り台が、まさに船首のようにこちらへ突き出しています。',meta:[['ひとこと','城がいちばん船らしく見える角度のひとつ']]},
   {id:'mirador',era:'ian',name:'アルカサルの見晴らし台',kana:'あるかさるのみはらしだい',x:-254,z:176,r:10,lvl:'out',text:'クラモレス川を渡って坂を上った高台。二つの川の谷の向こうに、アルカサルの全身が横から見えます。とんがり屋根の塔が並ぶこの眺めが、童話の城、白雪姫の城のモデルといわれる姿です。夕方は西日に城の壁が染まります。',meta:[['いちばんの眺め','ここ'],['おすすめ','夕方']]},
@@ -1257,11 +1271,11 @@ const spotOn=s=>eraOn(s.era);
    ============================================================ */
 const ui={area:$('area'),eye:$('eyebrow'),poi:$('poi'),poiName:$('poiName'),hint:$('hint'),card:$('card')};
 const ERANAME={i:'1474年（イサベル女王の即位）',a:'1790年代（王立砲兵学校）',n:'現在（2026年）'};
-function lvlOf(x,y,z){ if(LIFTA) return y>TOPY-2?'top':'out'; if(onTop(x,y,z)) return 'top'; if(inPalace(x,z)&&y>-1&&y<CH) return 'pal'; return 'out'; }
+function lvlOf(x,y,z){ if(LIFTA) return y>TOPY-2?LIFTS[LIFTA.k].top:(LIFTA.k?'pal':'out'); if(onJ2(x,y,z)) return 'top'; if(onHom(x,y,z)) return 'top2'; if(inPalace(x,z)&&y>-1&&y<CH) return 'pal'; return 'out'; }
 function indoor(x,y,z){ return !!LIFTA||(inPalace(x,z)&&y>-1&&y<CH); }
 function areaName(){ const x=P.x, z=P.z, y=P.y, lv=lvlOf(x,y,z);
-  if(LIFTA) return 'フアン2世の塔のらせん階段';
-  if(lv==='top') return 'フアン2世の塔の上';
+  if(LIFTA) return LIFTS[LIFTA.k].nm;
+  if(lv==='top') return 'フアン2世の塔の上'; if(lv==='top2') return '西の塔の上';
   if(lv==='pal'){ const r=roomAt(x,z); if(r&&r.id==='museo') return {i:'王家の宝物庫',a:'プルーストの実験室',n:'砲兵学校の博物館'}[ERA]; return r?r.nm:'宮殿'; }
   if(inR(PRC,x,z)) return '時計の中庭'; if(inR(PA,x,z,.3)) return 'アルマスの中庭'; if(x>GB.x0&&x<GB.x1&&z>2&&z<8) return '門の通路'; if(inR(TPZ,x,z)) return '井戸のテラス'; if(inR(PROW,x,z,1)||Math.hypot(x+127,z+2)<11) return '船首の見張り台';
   if(inR(BR,x,z,.5)) return ERA==='i'?'堀の跳ね橋':'空堀の石の橋'; if(x>FOSO.x0-1&&x<FOSO.x1+1&&y<-3) return '空堀の底';
@@ -1286,7 +1300,7 @@ let nearSpot=-1; ui.poi.onclick=()=>{ if(nearSpot>=0) openCard(nearSpot); };
 // メニュー
 const menu=$('menu'); $('menuBtn').onclick=()=>{ menu.hidden=!menu.hidden; $('menuBtn').setAttribute('aria-expanded',!menu.hidden); };
 function setEra(e){ ERA=e; for(const k in EG) EG[k].visible=eraOn(EG[k].userData.era); $('vEra').textContent={i:'1474年',a:'1790年代',n:'現在'}[e]; ui.eye.textContent='セゴビアのアルカサル · '+ERANAME[e]; [...$('eraSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===e)); for(const k in LVCAN) delete LVCAN[k];
-  if(!START){ if(LIFTA){ const to=LIFTA.to; LIFTA=null; document.body.classList.remove('lift'); warpTo(LIFT.p[to][0],LIFT.ys[to],LIFT.p[to][1],PI/2); }
+  if(!START){ if(LIFTA){ const L=LIFTS[LIFTA.k], to=LIFTA.to; LIFTA=null; document.body.classList.remove('lift'); warpTo(L.exit[to][0],L.ys[to],L.exit[to][1],L.exit[to][2]); liftCool=true; }
     else if(blocked(P.x,P.z,P.y)){ const p=freeNear(P.x,P.z,P.y); if(p) warpTo(p[0],P.y,p[1],P.yaw); }
     say(ERANAME[e],{i:'兄王エンリケ4世が亡くなった1474年12月。イサベルはアルカサルに身を寄せ、マヨール広場で女王即位を宣言します。塔にとんがり屋根はまだなく、堀には木の跳ね橋。広場には旧大聖堂が建っています。',a:'アルカサルは王立砲兵学校。中庭には大砲が並び、士官候補生が数学や化学を学んでいます。牧草地の上には熱気球（想像を含みます）。',n:'世界遺産の町セゴビア。アルカサルは博物館となり、世界中から人が訪れます。夜は城と大聖堂がライトアップされます。'}[e],7); }
   applyTime(); updFuda(); needRefl=2; }
@@ -1307,15 +1321,15 @@ $('tStory').onclick=()=>{ menu.hidden=true; $('story').hidden=false; }; $('story
 $('tHome').onclick=()=>{ warpTo(START_POS.x,groundY(START_POS.x,START_POS.z),START_POS.z,START_POS.yaw); menu.hidden=true; };
 let sens=1; const sensSeg=$('sensSeg'); function setSens(v){ sens=v; [...sensSeg.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v)); } sensSeg.onclick=e=>{ if(e.target.dataset.v) setSens(+e.target.dataset.v); }; setSens(1);
 const padSeg=$('padSeg'); function setPad(v){ $('pad').hidden=!v; [...padSeg.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===v)); } padSeg.onclick=e=>{ if(e.target.dataset.v) setPad(+e.target.dataset.v); };
-const LVN={out:'屋外',pal:'宮殿の部屋',top:'フアン2世の塔の上'};
+const LVN={out:'屋外',pal:'宮殿の部屋',top:'フアン2世の塔の上',top2:'西の塔の上'};
 function renderSpots(){ const L=visSpots(); const n=L.filter(i=>GOT[SPOTS[i].id]).length; $('spSum').textContent=`この時代の札 ${n} / ${L.length}。名所まで歩いてたどり着くと札がもらえます。ほかの時代にしかない名所もあります。`+(n===L.length?' ——この時代の札をすべて集めました！':'');
   $('spGrid').innerHTML=SPOTS.map((s,i)=>spotOn(s)?`<button class="sp-card" data-i="${i}"><div class="fd ${GOT[s.id]?'got':''}">${GOT[s.id]?s.name.replace(/（.*）/,'').slice(0,8):'未'}</div><div><small>${LVN[s.lvl]}</small><b>${s.name}</b><span>${s.text}</span></div></button>`:'').join(''); }
 $('spotsBtn').onclick=()=>{ renderSpots(); $('spots').hidden=false; }; $('spotsX').onclick=()=>{ $('spots').hidden=true; };
 $('spGrid').onclick=e=>{ const b=e.target.closest('.sp-card'); if(!b) return; $('spots').hidden=true; openCard(+b.dataset.i); };
 
 /* ---------- 地図 ---------- */
-const MAPB={out:{x0:-330,x1:900,z0:-330,z1:250},castle:{x0:-145,x1:165,z0:-62,z1:62},pal:{x0:-122,x1:-2,z0:-26,z1:22},top:{x0:28,x1:60,z0:-34,z1:2}};
-const LVLS=[['out','町と谷'],['castle','アルカサル'],['pal','宮殿の部屋'],['top','塔の上']];
+const MAPB={out:{x0:-330,x1:900,z0:-330,z1:250},castle:{x0:-145,x1:165,z0:-62,z1:62},pal:{x0:-122,x1:-2,z0:-26,z1:22},top:{x0:28,x1:60,z0:-34,z1:2},top2:{x0:-124,x1:-94,z0:-20,z1:16}};
+const LVLS=[['out','町と谷'],['castle','アルカサル'],['pal','宮殿の部屋'],['top','フアン2世の塔の上'],['top2','西の塔の上']];
 const LVCAN={};
 const CASTLEMAP=[[PB.x0,PB.x1,PB.z0,PRC.z0],[PB.x0,PB.x1,PRC.z1,PB.z1],[PB.x0,PRC.x0,PRC.z0,PRC.z1],[HOM.x0,HOM.x1,HOM.z0,HOM.z1],[NWG.x0,NWG.x1,NWG.z0,NWG.z1],[SWG.x0,SWG.x1,SWG.z0,SWG.z1],[GB.x0,GB.x1,GB.z0,2],[GB.x0,GB.x1,8,GB.z1],[GB.x0,GB.x1-2,GB.z1,SWG.z1]];
 function drawLevel(lv){ const B=MAPB[lv]; const W=lv==='out'?900:540, H=Math.round(W*(B.z1-B.z0)/(B.x1-B.x0)); const c=makeCanvas(W,H),g=c.getContext('2d'); const sx=W/(B.x1-B.x0); const X=x=>(x-B.x0)*sx, Z=z=>(z-B.z0)*sx;
@@ -1340,6 +1354,7 @@ function drawLevel(lv){ const B=MAPB[lv]; const W=lv==='out'?900:540, H=Math.rou
     for(const d of DOORS){ g.fillStyle='#e6c27a'; if(d[0]==='x') g.fillRect(X(d[2]),Z(d[1])-2,(d[3]-d[2])*sx,4); else g.fillRect(X(d[1])-2,Z(d[2]),4,(d[3]-d[2])*sx); }
     g.fillStyle='#f0e8d8'; g.textAlign='center'; g.font=font(12); for(const r of ROOMS){ const nm=r.id==='museo'?{i:'宝物庫',a:'実験室',n:'博物館'}[ERA]:r.nm; if((r.x1-r.x0)*sx<60&&nm.length>3){ g.save(); g.translate(X((r.x0+r.x1)/2),Z((r.z0+r.z1)/2)); g.rotate(-PI/2); g.fillText(nm,0,4); g.restore(); } else g.fillText(nm,X((r.x0+r.x1)/2),Z((r.z0+r.z1)/2)+4); }
     g.fillText('時計の中庭',X(-25),Z(-1)); g.fillStyle='#c8d4e8'; g.fillText('北 ↑ エレスマ川',X(-60),Z(-23.5)); g.fillText('アルマスの中庭 →',X(-12),Z(-1)); }
+  else if(lv==='top2'){ rect([HOM.x0,HOM.x1,HOM.z0,HOM.z1],'#8a8478'); rect([-111,-107,-4.4,0],'#5a5650'); for(const [x,z] of [[HOM.x0,HOM.z0],[HOM.x0,HOM.z1],[HOM.x1,HOM.z0],[HOM.x1,HOM.z1]]) circ(x,z,2.4,'#a89c84'); g.fillStyle='#f0e8d8'; g.textAlign='center'; g.font=font(13); g.fillText('階段',X(-109),Z(-5.5)); g.fillText('↑ 北（エレスマ川）',X(-109),Z(HOM.z0-2.4)); g.fillText('東（宮殿）→',X(HOM.x1-3),Z(HOM.z1+3)); }
   else { rect([J2.x0,J2.x1,J2.z0,J2.z1],'#8a8478'); rect([42,46,-18.5,-14.4],'#5a5650'); for(const [x,z,r] of [[J2.x0,J2.z0,2.3],[J2.x1,J2.z0,2.3],[J2.x0,J2.z1,2.3],[J2.x1,J2.z1,2.3]]) circ(x,z,r,'#a89c84'); g.fillStyle='#f0e8d8'; g.textAlign='center'; g.font=font(13); g.fillText('らせん階段',X(44),Z(-20)); g.fillText('↑ 北（エレスマ川）',X(44),Z(J2.z0-2.4)); g.fillText('西（宮殿）←',X(J2.x0+3),Z(-8)); }
   return {c,B,sx,W,H}; }
 let mapLv='out';
@@ -1358,12 +1373,12 @@ $('mini').onclick=openMap; $('mapX').onclick=()=>{ $('map').hidden=true; };
 function warpTo(x,y,z,yaw){ LIFTA=null; if(typeof NAV!=='undefined'&&NAV.i>=0) NAV.recalc=0, NAV.path=null; document.body.classList.remove('lift'); P.x=x; P.z=z; P.y=y; P.vy=0; if(yaw!=null) P.yaw=yaw; const s=surfaceAt(x,z,y+.3); if(s>-1e8) P.y=s; else P.y=Math.max(y,groundY(x,z)); }
 const WARPAT={plazuela:[140,6,PI/2],oldcat:[128,-4,0],foso:[76,5,PI/2],juan2:[86,-12,1.25],patio:[26,-2,PI/2],reloj:[-12,-2,PI/2],pozo:[-61,-24,0],proa:[-121,-2,PI/2],
   viejo:[-8,-15,PI/2],chime:[-22,-12,PI/2],trono:[-36,-12,PI/2],galera:[-52,-13,PI/2],pinas:[-74,-12,PI/2],camara:[-86,-11,PI/2],reyes:[-72,10,PI/2],cordon:[-60,10,PI/2],capilla:[-42,10,PI/2],ajimez:[-22,10,PI/2],tesoro:[-8,10,PI/2],lab:[-8,10,PI/2],museo:[-8,10,PI/2],armas:[-102,-2,PI/2],
-  torre:[44,-8,.6],clamores:[-40,72,PI/2],confl:[-228,12,-1.45],mirador:[-252,172,-.58],eresma:[-96,-131,.25],pradera:[10,-212,PI],globo:[-6,-205,.15],veracruz:[-36,-250,0],fuen:[-222,-98,0],calle:[290,-4,-PI/2],mayor:[450,0,-PI/2],catedral:[500,-28,0],sanmiguel:[468,0,-PI/2],acueducto:[800,0,-PI/2]};
+  torre:[44,-8,.6],homtop:[-113,6,1.2],clamores:[-40,72,PI/2],confl:[-228,12,-1.45],mirador:[-252,172,-.58],eresma:[-96,-131,.25],pradera:[10,-212,PI],globo:[-6,-205,.15],veracruz:[-36,-250,0],fuen:[-222,-98,0],calle:[290,-4,-PI/2],mayor:[450,0,-PI/2],catedral:[500,-28,0],sanmiguel:[468,0,-PI/2],acueducto:[800,0,-PI/2]};
 function warpSpot(i){ const s=SPOTS[i]; const [x,z,yaw]=WARPAT[s.id]; const y=s.y!=null?s.y:s.lvl==='pal'?0:groundY(x,z);
   warpTo(x,y+.2,z,yaw); P.pitch=s.lvl!=='out'?.12:.05; if(s.id==='confl'||s.id==='clamores'||s.id==='eresma') P.pitch=.45; warpGuard=s.id; $('map').hidden=true; say('','移動しました。この場所の札は、いったん離れて歩いて訪れると受け取れます。',3.5); }
 // ミニマップ
 const miniC=$('miniC'), mg=miniC.getContext('2d');
-function drawMini(){ const lv=mapLvOf(); const key=lv+ERA; const L=LVCAN[key]||(LVCAN[key]=drawLevel(lv)); const W=216, scale={out:1.1,castle:2.4,pal:4,top:6}[lv]; const k=scale/L.sx;
+function drawMini(){ const lv=mapLvOf(); const key=lv+ERA; const L=LVCAN[key]||(LVCAN[key]=drawLevel(lv)); const W=216, scale={out:1.1,castle:2.4,pal:4,top:6,top2:6}[lv]; const k=scale/L.sx;
   mg.fillStyle='#1a1816'; mg.fillRect(0,0,W,W); mg.save(); mg.translate(W/2,W/2); mg.scale(k,k); mg.translate(-(P.x-L.B.x0)*L.sx,-(P.z-L.B.z0)*L.sx); mg.drawImage(L.c,0,0); mg.restore();
   mg.fillStyle='#e6c27a'; const sl=lv==='castle'?'out':lv; for(const s of SPOTS){ if(s.lvl!==sl||!spotOn(s)) continue; const dx=(s.x-P.x)*scale+W/2, dz=(s.z-P.z)*scale+W/2; if(dx<0||dx>W||dz<0||dz>W) continue; mg.save(); mg.translate(dx,dz); mg.rotate(PI/4); mg.fillRect(-4,-4,8,8); mg.restore(); }
   navMini(lv,scale,W);
@@ -1411,10 +1426,10 @@ function tapAt(cx,cy){ ray.setFromCamera({x:cx/innerWidth*2-1,y:-cy/innerHeight*
    フアン2世の塔のらせん階段（152段）と登城の印
    ============================================================ */
 const actBtn=$('actBtn'), actBtn2=$('actBtn2'); let actA=null, actB=null;
-actBtn.onclick=()=>{ if(actA!=null) startClimb(actA); }; actBtn2.onclick=()=>{ if(actB!=null) startClimb(actB); };
-const FLOORNM=['アルマスの中庭','塔の屋上'];
-let curStop=0;
-function startClimb(to){ const from=curStop; const y0=LIFT.ys[from], y1=LIFT.ys[to]; LIFTA={t:0,dur:Math.abs(y1-y0)/2.4+1.6,from,to,y0,y1}; document.body.classList.add('lift'); actBtn.hidden=actBtn2.hidden=true; actA=actB=null; say('フアン2世の塔のらせん階段',(to>from?'152段の石のらせん階段を上っています……':'下りています……')+'（'+FLOORNM[to]+'へ）',3); SND.chime(); }
+actBtn.onclick=()=>{ if(actA) startClimb(actA[0],actA[1]); }; actBtn2.onclick=()=>{};
+let liftCool=false;
+function liftAt(){ for(let k=0;k<LIFTS.length;k++){ const L=LIFTS[k]; for(let i=0;i<2;i++){ if(Math.abs(P.y-L.ys[i])>1.2) continue; const dt=Math.hypot(P.x-L.trig[i][0],P.z-L.trig[i][1]), de=Math.hypot(P.x-L.exit[i][0],P.z-L.exit[i][1]); if(dt<3||de<1.6) return {k,i,dt}; } } return null; }
+function startClimb(k,to){ const L=LIFTS[k], from=1-to; const h=L.ys[1]; LIFTA={k,t:0,dur:h/2.4+1.6,from,to,up:to>from}; document.body.classList.add('lift'); actBtn.hidden=actBtn2.hidden=true; actA=actB=null; say(L.nm,(to>from?L.steps+'段の石の階段を上っています……':'下りています……')+'（'+L.fl[to]+'へ）',3); SND.chime(); }
 let SEAL=null; try{ SEAL=localStorage.getItem('alcazar_seal'); }catch(e){}
 function showSeal(){ const d=new Date(); $('sealD').textContent=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} · ${{i:'1474年',a:'砲兵学校',n:'塔の上'}[ERA]}`; const s=$('seal'); s.classList.add('on'); SND.bell(.8); setTimeout(()=>s.classList.remove('on'),3200); if(!SEAL){ SEAL=String(Date.now()); try{ localStorage.setItem('alcazar_seal',SEAL); }catch(e){} } }
 
@@ -1490,9 +1505,10 @@ function step(dt,t){
   let mx=IN.mx, mz=IN.mz; const K=IN.keys; if(K.KeyW||K.ArrowUp) mz=-1; if(K.KeyS||K.ArrowDown) mz=1; if(K.KeyA) mx=-1; if(K.KeyD) mx=1; if(K.ArrowLeft) P.yaw+=dt*1.8; if(K.ArrowRight) P.yaw-=dt*1.8;
   P.yaw-=IN.lx*dt*[1.4,2.2,3.2][sens]; P.pitch=Math.max(-1.3,Math.min(1.4,P.pitch-IN.ly*dt*[1,1.6,2.4][sens]));
   let moving=false;
-  if(LIFTA){ LIFTA.t+=dt; const k=Math.min(1,LIFTA.t/LIFTA.dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; const yy=LIFTA.y0+(LIFTA.y1-LIFTA.y0)*e; const a=yy/3*TAU-PI/2;
-    P.y=yy; P.x=HC.x+Math.cos(a)*1.25; P.z=HC.z+Math.sin(a)*1.25; P.yaw=-a+(LIFTA.y1>LIFTA.y0?PI:0); P.pitch=LIFTA.y1>LIFTA.y0?.18:-.18; P.vy=0; moving=true;
-    if(k>=1){ const to=LIFTA.to; LIFTA=null; document.body.classList.remove('lift'); curStop=to; P.x=LIFT.p[to][0]; P.z=LIFT.p[to][1]; P.y=LIFT.ys[to]; P.yaw=to?0:PI/2; P.pitch=.08; say('',['アルマスの中庭に下りました。西の壁の戸口から宮殿の部屋へ入れます。','塔の上に着きました！ 12のガリータに囲まれた屋上。西を見ると、とんがり屋根の宮殿が谷へ突き出しています。'][to],6); if(to===1&&!firstTop){ firstTop=true; showSeal(); } } }
+  if(LIFTA){ LIFTA.t+=dt; const k=Math.min(1,LIFTA.t/LIFTA.dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; const f=LIFTA.up?e:1-e; const yy=f*(TOPY); const a=yy/3*TAU-PI/2;
+    P.y=yy; P.x=HC.x+Math.cos(a)*1.25; P.z=HC.z+Math.sin(a)*1.25; P.yaw=-a+(LIFTA.up?PI:0); P.pitch=LIFTA.up?.18:-.18; P.vy=0; moving=true;
+    if(k>=1){ const L=LIFTS[LIFTA.k], to=LIFTA.to, kk=LIFTA.k; LIFTA=null; document.body.classList.remove('lift'); liftCool=true; const ex=L.exit[to]; P.x=ex[0]; P.z=ex[1]; P.y=L.ys[to]; P.yaw=ex[2]; P.pitch=.08;
+      say('',[['アルマスの中庭に下りました。西の壁の戸口から宮殿の部屋へ入れます。','塔の上に着きました！ 12のガリータに囲まれた屋上。西を見ると、とんがり屋根の宮殿が谷へ突き出しています。'],['武器の間に下りました。西の戸口の先は船首の見張り台です。','西の塔の上に着きました。胸壁の向こう、西に二つの川の合流点、東に宮殿の屋根とフアン2世の塔が見えます。']][kk][to],6); if(kk===0&&to===1&&!firstTop){ firstTop=true; showSeal(); } } }
   else { const sp=(IN.run?5.2:2.3)*Math.min(1,Math.hypot(mx,mz));
     if(sp>.01){ const a=Math.atan2(mx,mz)+P.yaw; const vx=Math.sin(a)*sp*dt, vz=Math.cos(a)*sp*dt; const n=Math.ceil(Math.hypot(vx,vz)/.2);
       for(let i=0;i<n;i++){ const nx=P.x+vx/n, nz=P.z+vz/n; const ok=(x,z)=>!blocked(x,z,P.y)&&surfaceAt(x,z,P.y)>-1e8; if(ok(nx,P.z)){ P.x=nx; moving=true; } if(ok(P.x,nz)){ P.z=nz; moving=true; } } }
@@ -1524,16 +1540,17 @@ function step(dt,t){
   animWorld(dt,t);
   // 音
   const dr=Math.min(polyNear(P.x,P.z,ERES).d,polyNear(P.x,P.z,CLAM).d*1.3); const water=lv==='out'?Math.max(0,1-dr/70)*(P.y<-20?1:.3):0;
-  SND.update(!inside,P.y>TOPY-3||lv==='out'&&(inR(PROW,P.x,P.z,4)||inR(TPZ,P.x,P.z,2)||Math.hypot(P.x-MIRA.x,P.z-MIRA.z)<20),water,room&&room.id==='capilla',room&&(room.id==='trono'||room.id==='reyes'||room.id==='galera'),t);
+  SND.update(!inside,P.y>TOPY-3||onHom(P.x,P.y,P.z)||lv==='out'&&(inR(PROW,P.x,P.z,4)||inR(TPZ,P.x,P.z,2)||Math.hypot(P.x-MIRA.x,P.z-MIRA.z)<20),water,room&&room.id==='capilla',room&&(room.id==='trono'||room.id==='reyes'||room.id==='galera'),t);
   bellT-=dt; if(bellT<=0){ bellT=R(50,100); if(!inside){ for(let k=0;k<4;k++) setTimeout(()=>SND.bell(.28,R(210,260)),k*1400); } }
   birdT-=dt; if(birdT<=0){ birdT=R(3,10); if(!inside&&TIME!=='yoru'&&SEASON!=='w') SND.bird(); }
   cowT-=dt; if(cowT<=0){ cowT=R(2,6); if(!inside&&SEASON!=='w'){ const dc=Math.hypot(P.x-10,P.z+235); if(dc<230) SND.cowbell(Math.max(.04,.3*(1-dc/230))); } }
   if(room&&room.id==='chime'){ chiselT-=dt; if(chiselT<=0){ chiselT=R(.08,.6); SND.chisel(); } }
   if(ERA==='a'){ steamT-=dt; if(steamT<=0){ steamT=R(40,80); const dk=Math.hypot(P.x-10,P.z); SND.boom(Math.max(.05,.5*(1-dk/600))); } }
   // らせん階段の戸口（下＝中庭、上＝屋上）
-  if(!LIFTA){ let stop=-1; LIFT.ys.forEach((y,i)=>{ if(Math.abs(P.y-y)<1.2&&Math.hypot(P.x-LIFT.p[i][0],P.z-LIFT.p[i][1])<2.4) stop=i; });
-    const A=stop===0?1:null, B=stop===1?0:null; if(stop>=0) curStop=stop;
-    if(A!==actA||B!==actB){ actA=A; actB=B; actBtn.hidden=A==null; actBtn2.hidden=B==null; if(A!=null) actBtn.textContent='らせん階段で塔の上へ（152段）'; if(B!=null) actBtn2.textContent='中庭へ下りる'; } }
+  if(!LIFTA){ const la=liftAt(); if(!la||la.dt>2.2) liftCool=false;
+    // 戸口へ歩いて入ると、そのまま上り下りが始まる（着いた直後は、いったん戸口から離れるまで待つ）
+    if(la&&la.dt<.95&&moving&&!liftCool){ startClimb(la.k,1-la.i); }
+    else { const A=la?[la.k,1-la.i]:null; const key=A?A.join():'', old=actA?actA.join():''; if(key!==old){ actA=A; actBtn.hidden=!A; actBtn2.hidden=true; if(A){ const L=LIFTS[A[0]]; actBtn.textContent=A[1]?`${L.nm.replace('のらせん階段','').replace('の階段','')}の上へ上る（${L.steps}段）`:`${L.fl[0]}へ下りる`; } } } }
   if(!firstIn&&inside&&!LIFTA){ firstIn=true; say('','宮殿の部屋。北の列（玉座の間・ガレー船の間…）から西の端の王の寝室へ、南の列（王たちの間・礼拝堂…）を戻ってくる順路です。',7); }
   if(!firstThrone&&room&&room.id==='trono'){ firstThrone=true; say('','見上げてみよう——金箔の格天井（「見上げ」ボタン）。',6); }
   if(!firstPinas&&room&&room.id==='pinas'){ firstPinas=true; say('','天井から下がる金の房が、392個の松ぼっくり。',6); }
@@ -1550,7 +1567,8 @@ let envK=0, miniT=0;
 const LIFTMARK=new THREE.Mesh(new THREE.RingGeometry(.5,.75,24),new THREE.MeshBasicMaterial({color:'#ffd070',transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide})); LIFTMARK.rotation.x=-PI/2; scene.add(LIFTMARK);
 function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.1,(now-last)/1000); last=now; const t=(now-T0)/1000;
   if(!START) step(dt,t); else { const a=t*.03; camera.position.set(-246+Math.sin(a)*6,6+Math.sin(a*.7)*1.2,168+Math.cos(a)*4); camera.lookAt(-95,2,-6); const d=window.SUND; sun.position.set(-60+d.x*500,d.y*500,d.z*500); sun.target.position.set(-60,0,0); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; animWorld(dt,t); }
-  { const i=Math.abs(P.y-LIFT.ys[1])<Math.abs(P.y-LIFT.ys[0])?1:0; LIFTMARK.position.set(LIFT.p[i][0],LIFT.ys[i]+.06,LIFT.p[i][1]); LIFTMARK.material.opacity=.4+.25*Math.sin(t*3); LIFTMARK.visible=!START&&!LIFTA&&Math.hypot(P.x-LIFT.p[i][0],P.z-LIFT.p[i][1])<30; }
+  { let bd=1e9, bp=null; for(const L of LIFTS) for(let i=0;i<2;i++){ if(Math.abs(P.y-L.ys[i])>3) continue; const tg=L.trig[i]; const d=Math.hypot(P.x-tg[0],P.z-tg[1]); if(d<bd){ bd=d; bp=[(tg[0]*2+L.exit[i][0])/3,L.ys[i]+.06,(tg[1]*2+L.exit[i][1])/3]; } }
+    if(bp) LIFTMARK.position.set(...bp); LIFTMARK.material.opacity=.4+.25*Math.sin(t*3); LIFTMARK.visible=!START&&!LIFTA&&bd<30; }
   if(window.DEBUGCAM){ camera.position.set(...DEBUGCAM.p); camera.lookAt(...DEBUGCAM.l); }
   sky.position.copy(camera.position); SIERRA.position.set(camera.position.x,0,camera.position.z);
   renderer.render(scene,camera);
@@ -1567,15 +1585,15 @@ function lyr(x,y,z){ return onTop(x,y,z)?1:0; }
 function navFind(sx,sz,sy,tx,tz,tl,tr){
   const ls=lyr(sx,sy,sz);
   let x0=Math.min(sx,tx),x1=Math.max(sx,tx),z0=Math.min(sz,tz),z1=Math.max(sz,tz);
-  if(ls!==tl){ for(const p of LIFT.p){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); } }
+  if(ls!==tl){ for(const L of LIFTS) for(const p of L.exit){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); z0=Math.min(z0,p[1]); z1=Math.max(z1,p[1]); } }
   const span=Math.max(x1-x0,z1-z0), S=span>170?1:.5, pad=span>60?Math.max(40,span*.3):26;
   x0=Math.floor(x0-pad); x1=Math.ceil(x1+pad); z0=Math.floor(z0-pad); z1=Math.ceil(z1+pad);
   const nx=Math.round((x1-x0)/S)+1, nz=Math.round((z1-z0)/S)+1, N=nx*nz; if(N*2>4.5e6) return null;
   const G=new Float32Array(2*N).fill(1e9), PR=new Int32Array(2*N).fill(-1), Y=new Float32Array(2*N), CL=new Uint8Array(2*N);
   const cx=i=>x0+i*S, cz=j=>z0+j*S;
   const si=Math.round((sx-x0)/S), sj=Math.round((sz-z0)/S); const s0=ls*N+sj*nx+si;
-  const LI=LIFT.p.map(p=>[Math.round((p[0]-x0)/S),Math.round((p[1]-z0)/S)]);
-  const hx=(x,z,l)=>{ if(l===tl) return Math.hypot(x-tx,z-tz); const a=LIFT.p[l], b=LIFT.p[tl]; return Math.hypot(x-a[0],z-a[1])+Math.hypot(b[0]-tx,b[1]-tz)+Math.abs(l-tl)*12; };
+  const LI=LIFTS.map(L=>L.exit.map(p=>[Math.round((p[0]-x0)/S),Math.round((p[1]-z0)/S)]));
+  const hx=(x,z,l)=>{ if(l===tl) return Math.hypot(x-tx,z-tz); let m=1e9; for(const L of LIFTS){ const a=L.exit[l], b=L.exit[tl]; m=Math.min(m,Math.hypot(x-a[0],z-a[1])+Math.hypot(b[0]-tx,b[1]-tz)+12); } return m; };
   const H=[], HF=[]; const push=(n,f)=>{ H.push(n); HF.push(f); let i=H.length-1; while(i>0){ const p=(i-1)>>1; if(HF[p]<=HF[i]) break; [H[p],H[i]]=[H[i],H[p]]; [HF[p],HF[i]]=[HF[i],HF[p]]; i=p; } };
   const pop=()=>{ const n=H[0], ln=H.pop(), lf=HF.pop(); if(H.length){ H[0]=ln; HF[0]=lf; let i=0; for(;;){ const l=2*i+1,r=l+1; let m=i; if(l<H.length&&HF[l]<HF[m]) m=l; if(r<H.length&&HF[r]<HF[m]) m=r; if(m===i) break; [H[m],H[i]]=[H[i],H[m]]; [HF[m],HF[i]]=[HF[i],HF[m]]; i=m; } } return n; };
   G[s0]=0; Y[s0]=sy; push(s0,hx(sx,sz,ls));
@@ -1590,7 +1608,7 @@ function navFind(sx,sz,sy,tx,tz,tl,tr){
       const tight=blocked(ax+.7,az,yy)||blocked(ax-.7,az,yy)||blocked(ax,az+.7,yy)||blocked(ax,az-.7,yy);
       const g=G[n]+w*S*(tight?2.2:1); if(g<G[n2]){ G[n2]=g; PR[n2]=n; Y[n2]=yy; push(n2,g+hx(ax,az,l2)); } }
     // らせん階段（塔の下の戸口⇄屋上の出口）
-    if(Math.abs(i-LI[l][0])<=2&&Math.abs(j-LI[l][1])<=2&&Math.abs(y-LIFT.ys[l])<1.3){ const l2=1-l; const n2=l2*N+LI[l2][1]*nx+LI[l2][0]; if(!CL[n2]&&G[n]+15<G[n2]){ G[n2]=G[n]+15; PR[n2]=n; Y[n2]=LIFT.ys[l2]; push(n2,G[n2]+hx(LIFT.p[l2][0],LIFT.p[l2][1],l2)); } } }
+    for(let q=0;q<LIFTS.length;q++){ const L=LIFTS[q], A=LI[q]; if(Math.abs(i-A[l][0])<=2&&Math.abs(j-A[l][1])<=2&&Math.abs(y-L.ys[l])<1.3){ const l2=1-l; const n2=l2*N+A[l2][1]*nx+A[l2][0]; if(A[l2][0]<0||A[l2][1]<0||A[l2][0]>=nx||A[l2][1]>=nz) continue; if(!CL[n2]&&G[n]+15<G[n2]){ G[n2]=G[n]+15; PR[n2]=n; Y[n2]=L.ys[l2]; push(n2,G[n2]+hx(L.exit[l2][0],L.exit[l2][1],l2)); } } } }
   if(goal<0) return null;
   const pts=[]; for(let n=goal;n>=0;n=PR[n]){ const l=(n/N)|0, c=n-l*N, i=c%nx, j=(c-i)/nx; pts.push([cx(i),cz(j),Y[n],l]); } pts.reverse();
   const out=[pts[0]]; let acc=0; for(let k=1;k<pts.length;k++){ const p=pts[k],q=pts[k-1]; const jump=p[3]!==q[3]; acc+=jump?0:Math.hypot(p[0]-q[0],p[1]-q[1]); const nx2=pts[k+1]; const turn=nx2&&(Math.sign(nx2[0]-p[0])!==Math.sign(p[0]-q[0])||Math.sign(nx2[1]-p[1])!==Math.sign(p[1]-q[1]));
@@ -1600,7 +1618,7 @@ const NAV={i:-1,path:null,k:0,recalc:0,liftSaid:false};
 const navMarkMat=new THREE.MeshBasicMaterial({color:'#ffb83a',transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-4});
 const navMarks=new THREE.InstancedMesh((()=>{ const sh=new THREE.Shape(); sh.moveTo(0,.55); sh.lineTo(.42,-.1); sh.lineTo(.16,-.1); sh.lineTo(.16,-.5); sh.lineTo(-.16,-.5); sh.lineTo(-.16,-.1); sh.lineTo(-.42,-.1); sh.closePath(); const g=new THREE.ShapeGeometry(sh); g.rotateX(-PI/2); return g; })(),navMarkMat,18); navMarks.frustumCulled=false; navMarks.count=0; scene.add(navMarks);
 const navBeam=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,60,12,1,true),new THREE.MeshBasicMaterial({color:'#ffc860',transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false})); navBeam.visible=false; scene.add(navBeam);
-const LAYER_OF_LVL={out:0,pal:0,top:1};
+const LAYER_OF_LVL={out:0,pal:0,top:1,top2:1};
 function navStart(i){ NAV.i=i; NAV.path=null; NAV.recalc=0; NAV.liftSaid=false; $('card').hidden=true; $('spots').hidden=true; $('map').hidden=true; $('navBar').hidden=false; $('navName').textContent=SPOTS[i].name; $('navDist').textContent='道をさがしています…'; setTimeout(navPlan,30); }
 function navStop(msg){ NAV.i=-1; NAV.path=null; navMarks.count=0; navBeam.visible=false; $('navBar').hidden=true; if(msg) say('',msg,4); }
 function navPlan(){ if(NAV.i<0) return; const s=SPOTS[NAV.i]; const tl=LAYER_OF_LVL[s.lvl];
@@ -1617,11 +1635,11 @@ function navUpdate(dt,t){ if(NAV.i<0) return; const s=SPOTS[NAV.i];
   NAV.k=best;
   let rem=bd; for(let k=best+1;k<p.length;k++){ if(p[k][3]!==p[k-1][3]) continue; rem+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]); }
   let chg=null; for(let k=best+1;k<p.length;k++){ if(p[k][3]!==p[k-1][3]){ chg=p[k][3]>p[k-1][3]?'上る':'下りる'; break; } }
-  $('navDist').textContent=`あと約${Math.max(1,Math.round(rem))}m`+(chg?`（途中でらせん階段を${chg}）`:'');
-  if(chg&&!NAV.liftSaid&&LIFT.p.some(p=>Math.hypot(P.x-p[0],P.z-p[1])<2.4)){ NAV.liftSaid=true; say('道案内','ここがらせん階段の戸口。下のボタンで'+chg+'ましょう。',5); }
+  $('navDist').textContent=`あと約${Math.max(1,Math.round(rem))}m`+(chg?`（途中で塔の階段を${chg}）`:'');
+  if(chg&&!NAV.liftSaid&&LIFTS.some(L=>L.exit.some(p=>Math.hypot(P.x-p[0],P.z-p[1])<2.6))){ NAV.liftSaid=true; say('道案内','この戸口が塔の階段。光る輪の先の戸口へ歩いて入ると'+chg+'ます。',5); }
   let n=0; const _mm=new THREE.Matrix4(); for(let k=best+1;k<p.length&&n<18;k++){ if(p[k][3]!==myL) break; const q=p[k], nq=p[Math.min(p.length-1,k+1)]===q?p[k-1]:p[Math.min(p.length-1,k+1)]; const dir=nq===p[k-1]?Math.atan2(q[0]-nq[0],q[1]-nq[1]):Math.atan2(nq[0]-q[0],nq[1]-q[1]); const pulse=.85+.2*Math.sin(t*5-k*.8); _mm.compose(tmpV.set(q[0],q[2]+.14,q[1]),_q.setFromAxisAngle(_up,dir+PI),_s.set(pulse,1,pulse)); navMarks.setMatrixAt(n++,_mm); }
   navMarks.count=n; navMarks.instanceMatrix.needsUpdate=true; navBeam.material.opacity=.18+.1*Math.sin(t*2); }
-function navMini(lv,scale,W){ if(NAV.i<0||!NAV.path) return; const L=lv==='top'?1:0; mg.strokeStyle='rgba(255,190,80,.95)'; mg.lineWidth=3; mg.setLineDash([5,4]); mg.beginPath(); let on=false;
+function navMini(lv,scale,W){ if(NAV.i<0||!NAV.path) return; const L=(lv==='top'||lv==='top2')?1:0; mg.strokeStyle='rgba(255,190,80,.95)'; mg.lineWidth=3; mg.setLineDash([5,4]); mg.beginPath(); let on=false;
   for(let k=NAV.k;k<NAV.path.length;k++){ const q=NAV.path[k]; if(q[3]!==L){ on=false; continue; } const x=(q[0]-P.x)*scale+W/2, z=(q[1]-P.z)*scale+W/2; if(on) mg.lineTo(x,z); else { mg.moveTo(x,z); on=true; } } mg.stroke(); mg.setLineDash([]); }
 
 /* ---------- 案内板 ---------- */
@@ -1635,7 +1653,7 @@ signAt('ian',820,2.4,-20,-PI/2,['ローマ水道橋','アソゲホ広場'],1.8,t
 
 /* ---------- 開始 ---------- */
 renderer.shadowMap.autoUpdate=false;
-$('ctlText').textContent=isTouch?'左のパッドで移動、右のパッドか画面のドラッグで見回し。人をタップすると話します。':'WASD/矢印キーで移動、Shiftで走る、ドラッグで見回し。人をクリックすると話します。E/Qキーで塔のらせん階段の上り下り。';
+$('ctlText').textContent=isTouch?'左のパッドで移動、右のパッドか画面のドラッグで見回し。人をタップすると話します。':'WASD/矢印キーで移動、Shiftで走る、ドラッグで見回し。人をクリックすると話します。塔の上へは、戸口へ歩いて入ると階段を上り下りします。';
 setEra('n'); applyTime(); applySeason(); updFuda(); setPad(isTouch?1:0);
 if(isTouch&&Math.min(screen.width,screen.height)<500) sun.shadow.mapSize.set(1536,1536);
 requestAnimationFrame(loop);
