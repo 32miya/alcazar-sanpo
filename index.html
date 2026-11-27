@@ -1485,6 +1485,8 @@ function stampShot(src){ const img=new Image(); img.onload=()=>{ const c=makeCan
 /* ============================================================
    メインループ
    ============================================================ */
+/* 世界さんぽディフェンス（?td のときだけ。defence-castle/world/ のゲームが画面とカメラを受け持つ） */
+const TD=/[?&]td\b/.test(location.search);
 let START=true, last=performance.now(), T0=performance.now(), stepAcc=0, bellT=25, birdT=6, cowT=8, dripT=2, chiselT=1, steamT=30;
 const tmpV=new THREE.Vector3(), _q=new THREE.Quaternion(), _m=new THREE.Matrix4(), _s=new THREE.Vector3();
 let firstIn=false, firstTop=false, firstProw=false, firstThrone=false, firstPinas=false, firstMira=false;
@@ -1566,7 +1568,7 @@ function step(dt,t){
 let envK=0, miniT=0;
 const LIFTMARK=new THREE.Mesh(new THREE.RingGeometry(.5,.75,24),new THREE.MeshBasicMaterial({color:'#ffd070',transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide})); LIFTMARK.rotation.x=-PI/2; scene.add(LIFTMARK);
 function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.1,(now-last)/1000); last=now; const t=(now-T0)/1000;
-  if(!START) step(dt,t); else { const a=t*.03; camera.position.set(-246+Math.sin(a)*6,6+Math.sin(a*.7)*1.2,168+Math.cos(a)*4); camera.lookAt(-95,2,-6); const d=window.SUND; sun.position.set(-60+d.x*500,d.y*500,d.z*500); sun.target.position.set(-60,0,0); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; animWorld(dt,t); }
+  if(TD&&window.SekaiTD&&SekaiTD.ready){ SekaiTD.frame(dt,t); if(typeof animWorld==='function') animWorld(dt,t); } else if(!START) step(dt,t); else { const a=t*.03; camera.position.set(-246+Math.sin(a)*6,6+Math.sin(a*.7)*1.2,168+Math.cos(a)*4); camera.lookAt(-95,2,-6); const d=window.SUND; sun.position.set(-60+d.x*500,d.y*500,d.z*500); sun.target.position.set(-60,0,0); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate=true; animWorld(dt,t); }
   { let bd=1e9, bp=null; for(const L of LIFTS) for(let i=0;i<2;i++){ if(Math.abs(P.y-L.ys[i])>3) continue; const tg=L.trig[i]; const d=Math.hypot(P.x-tg[0],P.z-tg[1]); if(d<bd){ bd=d; bp=[(tg[0]*2+L.exit[i][0])/3,L.ys[i]+.06,(tg[1]*2+L.exit[i][1])/3]; } }
     if(bp) LIFTMARK.position.set(...bp); LIFTMARK.material.opacity=.4+.25*Math.sin(t*3); LIFTMARK.visible=!START&&!LIFTA&&bd<30; }
   if(window.DEBUGCAM){ camera.position.set(...DEBUGCAM.p); camera.lookAt(...DEBUGCAM.l); }
@@ -1662,6 +1664,21 @@ $('goBtn').disabled=false; $('goBtn').textContent='アルカサル前の広場�
 $('goBtn').onclick=()=>{ START=false; $('start').hidden=true; SND.init(); SND.setOn(SOUND); warpTo(START_POS.x,groundY(START_POS.x,START_POS.z),START_POS.z,START_POS.yaw); P.pitch=.08; say('','正面に堀と高いフアン2世の塔。橋を渡って中庭へ、西の壁の戸口から宮殿の部屋へ。谷へは広場の北と南から坂の小道が下っています。',8); setTimeout(()=>SND.bell(.4),800); };
 </script>
 
+<script>
+/* 世界さんぽディフェンスの入口（?td のときだけ。地形・高さ・時代の切り替えをゲームに渡して、defence-castle/world/ を読む） */
+if(TD){
+  $('start').hidden=true;
+  if(typeof setTide==='function'&&typeof tideStep==='function'){ setTide(0,true); tideStep(60); }   /* 潮が引いた干潟を敵が渡ってくる */
+  const GF=typeof groundY==='function'?groundY:typeof groundAt==='function'?((x,z)=>{ const v=groundAt(x,z); return v==null?0:v; }):typeof terrH==='function'?terrH:(()=>0);
+  window.__sekai={THREE,scene,camera,renderer,hemi:typeof hemi!=='undefined'?hemi:null,sun:typeof sun!=='undefined'?sun:null,setEra,setQual:typeof setQual==='function'?setQual:null,
+    groundY:GF,surfaceAt,blocked,
+    hy:(x,z,y)=>{ const g=GF(x,z); const s=surfaceAt(x,z,y==null?g+12:y); return s>-1e8?Math.max(g,s):g; },
+    keep:(typeof sky!=='undefined'?[sky]:[]).concat(typeof TERR!=='undefined'?TERR:[],typeof LAKES!=='undefined'?LAKES:[],typeof WATERS!=='undefined'?WATERS:[],typeof WATER!=='undefined'&&WATER&&WATER.isObject3D?[WATER]:[]),
+    hide:()=>[window.PIM,typeof PIMn!=='undefined'?PIMn:null,typeof PIMp!=='undefined'?PIMp:null].filter(Boolean)};
+  window.TD_MAP='alcazar'; window.TD_GAME_URL='/defence-castle/world/';
+  for(const src of ['/defence-castle/world/stages.js','/defence-castle/world/maps/alcazar.js','/defence-castle/world/td.js']){ const sc=document.createElement('script'); sc.src=src; sc.async=false; document.body.appendChild(sc); }
+}
+</script>
 <!-- sekai-portal:begin（世界さんぽ入口へ戻るボタン・各名所共通。このブロックごと </body> の直前に貼る） -->
 <style>
 .sekai-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:2px;padding:9px 14px;border:1px solid rgba(201,163,92,.45);border-radius:10px;
